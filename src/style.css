@@ -217,6 +217,7 @@ footer a {
   cursor: pointer;
   clip-path: circle(41% at 50% 56%);
   user-select: none;
+  transform-origin: bottom;
 }
 
 #close img {
@@ -235,4 +236,22 @@ footer a {
 :is([data-page="event-list"], [data-page="event-detail-medal"]) :is(main, #sp_medal_event_detail_title),
 :is([data-page="event-list"], [data-page="event-detail"]) aside {
   display: none;
+}
+
+#close:hover {
+  filter: brightness(85%);
+}
+
+:is(.event, .go-to-url, .event-detail-medal, #close):active {
+  animation: expand 0.2s ease-out;
+}
+
+@keyframes expand {
+  from {
+    scale: 0.925;
+  }
+
+  to {
+    scale: 1;
+  }
 }

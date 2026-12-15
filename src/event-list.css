@@ -22,15 +22,22 @@ search.open, search:focus-within {
   margin-top: calc(2.75em - 7.85em);
 }
 
-body:has(search.open, search:focus-within)::after {
+body::after {
   position: absolute;
   content: '';
   left: 0;
   top: 0;
   height: 100%;
   width: calc(100% / var(--scale-factor, 1));
-  background: rgba(0 0 0 / 0.352);
+  background: transparent;
   z-index: 0;
+  transition: background 0.15s ease-out;
+  pointer-events: none;
+}
+
+body:has(search.open, search:focus-within)::after {
+  background: rgba(0 0 0 / 0.352);
+  pointer-events: auto;
 }
 
 search form {
@@ -90,7 +97,7 @@ search form {
   color: #F8FAF5;
 }
 
-.dropdown-header .arrow {
+.arrow {
   display: flex;
   justify-content: center;
   place-items: center;
@@ -101,15 +108,17 @@ search form {
   border-radius: 50%;
   grid-row: 1;
   grid-column: 3;
+  rotate: 0deg;
+  transition: rotate 0.1s ease-out;
 }
 
-.dropdown-header .arrow img {
+.arrow img {
   width: 0.666667em;
   user-select: none;
 }
 
 :is(search.open, search:focus-within) .arrow {
-  rotate: 180deg;
+  rotate: -180deg;
 }
 
 button[type="reset"] {
