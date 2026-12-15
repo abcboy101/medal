@@ -26,21 +26,8 @@ function getMaxVer(id: string) {
   return 0;
 }
 
-const CACHE_HOST = import.meta.env.BASE_URL; // import.meta.env.DEV ? import.meta.env.BASE_URL : 'https://cdn.jsdelivr.net/gh/abcboy101/medal@gh-pages/';
-function getCachedUrl(url: string) {
-  return CACHE_HOST + url;
-}
-
-async function fetchCached(url: string) {
-  // try {
-  //   const res = await fetch(getCachedUrl(url));
-  //   if (res.ok)
-  //     return res;
-  // }
-  // catch (e) {
-  //   console.error(e);
-  // }
-  return fetch(url);
+function getUrl(url: string) {
+  return import.meta.env.BASE_URL + url;
 }
 
 /**
@@ -70,10 +57,10 @@ function updateScrollbarWidth() {
 window.addEventListener('resize', updateScrollbarWidth);
 
 /**
- * Converts a numeric language index to an IETF language tag.
+ * Converts a numeric language index to an IETF language tag. Defaults to the current localization language.
  */
 function getLang(lang: number): string {
-  return [null, 'ja', 'en', 'fr', 'it', 'de', null, 'es', 'ko', 'zh-Hans', 'zh-Hant', 'es-419'][lang] ?? 'en';
+  return [null, 'ja', 'en', 'fr', 'it', 'de', null, 'es', 'ko', 'zh-Hans', 'zh-Hant', 'es-419'][lang] ?? document.documentElement.lang;
 }
 
 //#region Routing
@@ -96,9 +83,10 @@ function updateLinks(params: URLSearchParams) {
 async function routeAsync() {
   const params = new URLSearchParams(location.search);
   try {
-    if (params.has('id')) {
-      await loadEventDetails(params.get('id')!, parseVersion(params.get('ver')));
-      if (location.hash === '#medals')
+    const id = params.get('id');
+    if (id !== null) {
+      await loadEventDetails(id, parseVersion(params.get('ver')));
+      if (location.hash === '#medals' || id === UNLISTED) // Unlisted medals have no event details, so skip that page
         app.setAttribute('data-page', 'event-detail-medal');
       else
         app.setAttribute('data-page', 'event-detail');
@@ -208,24 +196,9 @@ async function initEventList() {
   await loadEventList();
   if (loadedEventList.length > 0) {
     const eventList = document.getElementById('event-list')!;
-    eventList.innerHTML = loadedEventList.map((ev) => {
-      const date = new Date(ev.timestamp * 1000);
-      const lang = getLang(ev.language);
-      return (
-      `<a class="event" href="?id=${ev.id}${ev.version === 0 ? '' : `&ver=${ev.version}`}">
-        <img src="${getCachedUrl(`images/event/${ev.image}`)}" alt="" loading="lazy" />
-        <div lang="${lang}"><span class="category">${ev.category}</span></div>
-        <h2 lang="${lang}" class="title">${ev.title}</h2>
-        <time datetime="${date.toISOString()}">${date.toLocaleDateString(document.documentElement.lang)}</time>
-      </a>`
-      );
-    }).join('');
+    eventList.innerHTML = [...loadedEventList.map(makeEvent), makeEventUnlisted()].join('');
     for (const link of eventList.children)
       (link as HTMLElement).addEventListener('click', viewEventDetails);
-    for (const img of eventList.getElementsByTagName('img'))
-      img.addEventListener('error', () => {
-        img.src = img.src.replace(CACHE_HOST, import.meta.env.BASE_URL);
-      });
   }
 
   const locationLangs = new Map(loadedEventList.map((ev) => [ev.location, ev.language]));
@@ -236,6 +209,33 @@ async function initEventList() {
   locations.unshift('—');
   select.innerHTML = locations.map((location) => `<option lang="${getLang(locationLangs.get(location)!)}">${location}</option>`).join('');
   initializedEventList = true;
+}
+
+function makeEvent(ev: MedalEvent) {
+  const date = new Date(ev.timestamp * 1000);
+  const lang = getLang(ev.language);
+  return (
+    `<a class="event" href="?id=${ev.id}${ev.version === 0 ? '' : `&ver=${ev.version}`}">
+      <img src="${getUrl(`images/event/${ev.image}`)}" alt="" loading="lazy" />
+      <div lang="${lang}"><span class="category">${ev.category}</span></div>
+      <h2 lang="${lang}" class="title">${ev.title}</h2>
+      <time datetime="${date.toISOString()}">${date.toLocaleDateString(document.documentElement.lang)}</time>
+    </a>`
+  );
+}
+
+const UNLISTED = 'unlisted';
+let unlistedTitle = '';
+
+function makeEventUnlisted() {
+  const image = 'images/ttl_logo_eng.png'; // Pokémon HOME logo
+  return (
+    `<a class="event" href="?id=${UNLISTED}">
+      <img src="${getUrl(image)}" alt="" loading="lazy" />
+      <div><span class="category">${unlistedTitle}</span></div>
+      <h2 class="title">${unlistedTitle}</h2>
+    </a>`
+  );
 }
 
 // Open/close the search dropdown when clicking on the header
@@ -264,8 +264,8 @@ function filterEventList() {
 
   const events = eventList.getElementsByClassName('event') as HTMLCollectionOf<HTMLElement>;
   let filterCount = 0;
-  for (let i = 0; i < loadedEventList.length; i++) {
-    if (select.selectedIndex === 0 || loadedEventList[i].location === selected.innerText) {
+  for (let i = 0; i < events.length; i++) {
+    if (select.selectedIndex === 0 || loadedEventList[i]?.location === selected.innerText) {
       events[i].removeAttribute('style');
       filterCount++;
     }
@@ -313,11 +313,12 @@ async function loadEventDetails(id: string, ver: number) {
     return; // already loaded
 
   const eventList = loadEventList();
-  const res = await fetchCached(`meta/${filename}.json`);
+  const res = await fetch(`meta/${filename}.json`);
   if (!res.ok)
     throw new Error(`HTTP ${res.status} (${res.statusText})`);
   const ev = await res.json() as MedalEventDetails;
-  initEventDetails(ev);
+  if (id !== UNLISTED)
+    initEventDetails(ev);
   initMedalList(ev);
   loadedEventDetails = filename;
 
@@ -331,17 +332,11 @@ async function loadEventDetails(id: string, ver: number) {
  */
 function initEventDetails(ev: MedalEventDetails) {
   const detailImg: HTMLImageElement = eventDetail.getElementsByTagName('img')[0];
-  if (loadedEventDetails === null) {
-    detailImg.addEventListener('error', () => {
-      detailImg.src = detailImg.src.replace(CACHE_HOST, import.meta.env.BASE_URL);
-    });
-  }
-
   const detailCat = eventDetail.getElementsByClassName('category')[0] as HTMLElement;
   const detailTitle = eventDetail.getElementsByTagName('h2')[0] as HTMLElement;
   const detailDesc = eventDetail.getElementsByTagName('p')[0] as HTMLElement;
 
-  detailImg.src = getCachedUrl(`images/event/${ev.image}`);
+  detailImg.src = getUrl(`images/event/${ev.image}`);
   detailCat.lang = detailTitle.lang = detailDesc.lang = getLang(ev.language);
   detailCat.innerText = ev.category;
   detailTitle.innerText = ev.title;
@@ -369,15 +364,10 @@ function initMedalList(ev: MedalEventDetails) {
   const medalList = eventDetailMedal.getElementsByClassName('medal-list')[0];
 
   medalHeader.lang = getLang(ev.language);
-  medalHeader.innerText = ev.title;
+  medalHeader.innerText = ev.title || unlistedTitle;
   medalList.innerHTML = ev.medals.map((clc) =>
-    `<img src="${getCachedUrl(`images/medal/${clc}`)}" alt="" loading="lazy" />`
+    `<img src="${getUrl(`images/medal/${clc}`)}" alt="" loading="lazy" />`
   ).join('');
-
-  for (const img of medalList.getElementsByTagName('img'))
-    img.addEventListener('error', () => {
-      img.src = img.src.replace(CACHE_HOST, import.meta.env.BASE_URL);
-    });
 }
 //#endregion
 
@@ -386,8 +376,10 @@ function localize(lang: Language) {
   try {
     document.documentElement.lang = lang;
     document.title = i18n[lang].sp_medal_event_list_title;
+    unlistedTitle = i18n[lang].sp_medal_category_other;
     for (const [key, value] of Object.entries(i18n[lang])) {
-      document.getElementById(key)!.innerText = value;
+      const element = document.getElementById(key);
+      if (element) element.innerText = value;
     }
   }
   catch (e) {

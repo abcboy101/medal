@@ -8,6 +8,7 @@ const resources = {
     "sp_medal_event_detail_medal": "このイベントでもらえるメダル",
     "sp_medal_event_filter_location": "イベント開催地域",
     "sp_medal_go_to_URL": "見に行く",
+    "sp_medal_category_other": "その他",
   },
   "en": {
     "sp_medal_event_list_title": "Related Events",
@@ -17,7 +18,8 @@ const resources = {
     "sp_medal_event_filter_location": "Event Location",
     "sp_medal_event_detail_url": "Link",
     "sp_medal_go_to_URL": "Check",
-    "sp_medal_event_detail_medal": "Obtainable Medals"
+    "sp_medal_event_detail_medal": "Obtainable Medals",
+    "sp_medal_category_other": "Other",
   },
   "fr": {
     "sp_medal_search": "Recherche",
@@ -28,6 +30,7 @@ const resources = {
     "sp_medal_event_detail_medal": "Médailles pouvant être obtenues",
     "sp_medal_event_filter_location": "Lieu de l'évènement",
     "sp_medal_go_to_URL": "Consulter",
+    "sp_medal_category_other": "Autre",
   },
   "it": {
     "sp_medal_search": "Ricerca",
@@ -38,6 +41,7 @@ const resources = {
     "sp_medal_event_detail_medal": "Medaglie ottenibili in questo evento",
     "sp_medal_event_filter_location": "Luogo in cui si tiene l'evento",
     "sp_medal_go_to_URL": "Vai a vedere",
+    "sp_medal_category_other": "Altro",
   },
   "de": {
     "sp_medal_search": "Suche",
@@ -48,6 +52,7 @@ const resources = {
     "sp_medal_event_detail_medal": "Erhältliche Medaillen",
     "sp_medal_event_filter_location": "Veranstaltungsort",
     "sp_medal_go_to_URL": "Überprüfen",
+    "sp_medal_category_other": "Sonstiges",
   },
   "es": {
     "sp_medal_search": "Búsqueda",
@@ -58,6 +63,7 @@ const resources = {
     "sp_medal_event_detail_medal": "Medallas que se pueden conseguir",
     "sp_medal_event_filter_location": "Región donde se celebra",
     "sp_medal_go_to_URL": "Consultar",
+    "sp_medal_category_other": "Otra",
   },
   "ko": {
     "sp_medal_search": "검색",
@@ -68,6 +74,7 @@ const resources = {
     "sp_medal_event_detail_medal": "이벤트에서 받을 수 있는 메달",
     "sp_medal_event_filter_location": "이벤트 개최 지역",
     "sp_medal_go_to_URL": "더 보기",
+    "sp_medal_category_other": "기타",
   },
   "zh-Hans": {
     "sp_medal_search": "搜索",
@@ -78,6 +85,7 @@ const resources = {
     "sp_medal_event_detail_medal": "可在此活动获得的奖牌",
     "sp_medal_event_filter_location": "活动举办地区",
     "sp_medal_go_to_URL": "查看",
+    "sp_medal_category_other": "其他",
   },
   "zh-Hant": {
     "sp_medal_search": "搜尋",
@@ -88,6 +96,7 @@ const resources = {
     "sp_medal_event_detail_medal": "可在此活動獲得的獎牌",
     "sp_medal_event_filter_location": "活動舉辦地區",
     "sp_medal_go_to_URL": "前往查看",
+    "sp_medal_category_other": "其他",
   },
 } as const;
 export type Language = keyof typeof resources & {};
